@@ -9,6 +9,7 @@ let dismissedUrls = [];
 let boards = ['All Outfits', 'Favorites', 'Work', 'Weekend', 'Date Night'];
 let activeBoard = 'All Outfits';
 let activeMode = 'separates'; // 'separates' | 'dresses'
+let sidebarCollapsed = false;
 
 let topIndex = 0;
 let bottomIndex = 0;
@@ -56,6 +57,20 @@ function showToast(msg) {
   toast.classList.add('show');
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+}
+
+function applySidebarState() {
+  const sidebar = document.getElementById('saved-sidebar');
+  const toggleBtn = document.getElementById('sidebar-toggle-btn');
+  if (!sidebar || !toggleBtn) return;
+
+  sidebar.classList.toggle('collapsed', sidebarCollapsed);
+  toggleBtn.textContent = sidebarCollapsed ? '‹' : '›';
+  toggleBtn.title = sidebarCollapsed ? 'Expand Saved Outfits' : 'Collapse Saved Outfits';
+  toggleBtn.setAttribute(
+    'aria-label',
+    sidebarCollapsed ? 'Expand Saved Outfits' : 'Collapse Saved Outfits'
+  );
 }
 
 function filterList(list, maxPrice) {
@@ -795,6 +810,16 @@ attachWheelScroll('dress-card', 'dresses');
 attachWheelScroll('shoe-card', 'shoes');
 attachWheelScroll('acc-card', 'accessories');
 
+// Sidebar Collapse Toggle
+const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+if (sidebarToggleBtn) {
+  sidebarToggleBtn.addEventListener('click', async () => {
+    sidebarCollapsed = !sidebarCollapsed;
+    applySidebarState();
+    await chrome.storage.local.set({ sidebarCollapsed });
+  });
+}
+
 // Mode Toggle
 document.getElementById('mode-separates-btn').addEventListener('click', () => setMode('separates'));
 document.getElementById('mode-dresses-btn').addEventListener('click', () => setMode('dresses'));
@@ -943,7 +968,7 @@ document.addEventListener('keydown', (e) => {
 
 // Load Data
 chrome.storage.local.get(
-  ['tops', 'bottoms', 'dresses', 'shoes', 'accessories', 'savedOutfits', 'dismissedUrls', 'boards'],
+  ['tops', 'bottoms', 'dresses', 'shoes', 'accessories', 'savedOutfits', 'dismissedUrls', 'boards', 'sidebarCollapsed'],
   (data) => {
     tops = data.tops || [];
     bottoms = data.bottoms || [];
@@ -955,6 +980,8 @@ chrome.storage.local.get(
     if (Array.isArray(data.boards) && data.boards.length > 0) {
       boards = data.boards;
     }
+    sidebarCollapsed = Boolean(data.sidebarCollapsed);
+    applySidebarState();
     renderAll();
     renderSavedOutfits();
   }

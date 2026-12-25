@@ -235,6 +235,7 @@
       flex: 1;
       display: flex;
       min-height: 0;
+      position: relative;
     }
 
     /* Center Outfit Stage */
@@ -544,7 +545,7 @@
       color: #333;
     }
 
-    /* Saved Outfits Sidebar */
+    /* Collapsible Saved Outfits Sidebar */
     aside {
       width: 295px;
       background: #fff;
@@ -552,7 +553,53 @@
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
+      position: relative;
+      transition: width 0.22s ease;
     }
+    aside.collapsed {
+      width: 0;
+      border-left: none;
+    }
+    aside.collapsed .aside-inner {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .aside-inner {
+      width: 295px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: opacity 0.15s ease;
+    }
+    .sidebar-toggle-btn {
+      position: absolute;
+      left: -26px;
+      top: 16px;
+      width: 26px;
+      height: 44px;
+      background: #fff;
+      border: 1px solid #e5e3de;
+      border-right: none;
+      border-radius: 8px 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #444;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: -3px 2px 8px rgba(0,0,0,0.06);
+      z-index: 20;
+      padding: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sidebar-toggle-btn:hover {
+      background: #f0eee9;
+      color: #1c1c1c;
+    }
+
     .aside-header {
       padding: 12px 14px;
       border-bottom: 1px solid #e5e3de;
@@ -840,18 +887,21 @@
       </div>
     </section>
 
-    <aside>
-      <div class="aside-header">
-        <div class="aside-title-row">
-          <span>Saved Outfits</span>
-          <span id="saved-count" style="color:#777; font-weight:500;">0</span>
+    <aside id="saved-sidebar">
+      <button type="button" class="sidebar-toggle-btn" id="sidebar-toggle-btn" title="Collapse Saved Outfits" aria-label="Collapse Saved Outfits">›</button>
+      <div class="aside-inner">
+        <div class="aside-header">
+          <div class="aside-title-row">
+            <span>Saved Outfits</span>
+            <span id="saved-count" style="color:#777; font-weight:500;">0</span>
+          </div>
+          <div class="board-bar">
+            <select id="board-filter" title="Filter saved outfits by board"></select>
+            <button class="mini-btn" id="new-board-btn">+ Board</button>
+          </div>
         </div>
-        <div class="board-bar">
-          <select id="board-filter" title="Filter saved outfits by board"></select>
-          <button class="mini-btn" id="new-board-btn">+ Board</button>
-        </div>
+        <div class="saved-list" id="saved-list"></div>
       </div>
-      <div class="saved-list" id="saved-list"></div>
     </aside>
   </main>
 
