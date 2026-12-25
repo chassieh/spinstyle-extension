@@ -35,6 +35,7 @@ function escapeHtml(str) {
 
 function showToast(msg) {
   const toast = document.getElementById('toast');
+  if (!toast) return;
   toast.textContent = msg;
   toast.classList.add('show');
   clearTimeout(window._toastTimer);
@@ -81,16 +82,21 @@ function updateTotalPrice(fTops, fBottoms) {
   const total = topPrice + bottomPrice;
 
   const badge = document.getElementById('total-price');
-  if (filters.maxTotal !== null) {
-    badge.textContent = `Total: $${total.toFixed(2)} / $${filters.maxTotal.toFixed(0)}`;
-    badge.classList.toggle('over-budget', total > filters.maxTotal);
-  } else {
-    badge.textContent = `Total: $${total.toFixed(2)}`;
-    badge.classList.remove('over-budget');
+  if (badge) {
+    if (filters.maxTotal !== null) {
+      badge.textContent = `Total: $${total.toFixed(2)} / $${filters.maxTotal.toFixed(0)}`;
+      badge.classList.toggle('over-budget', total > filters.maxTotal);
+    } else {
+      badge.textContent = `Total: $${total.toFixed(2)}`;
+      badge.classList.remove('over-budget');
+    }
   }
 
-  document.getElementById('filter-status').textContent =
-    `Showing ${fTops.length}/${tops.length} tops · ${fBottoms.length}/${bottoms.length} bottoms`;
+  const statusEl = document.getElementById('filter-status');
+  if (statusEl) {
+    statusEl.textContent =
+      `Showing ${fTops.length}/${tops.length} tops · ${fBottoms.length}/${bottoms.length} bottoms`;
+  }
 }
 
 // Runs inside a ThredUp product page to click the Favorite/Heart button
@@ -157,7 +163,12 @@ function clickAddToCartButton() {
   const btn = buttons.find((b) => {
     const t = (b.innerText || '').toLowerCase();
     const l = (b.getAttribute('aria-label') || '').toLowerCase();
-    return t.includes('add to cart') || t.includes('add to bag') || l.includes('add to cart') || l.includes('add to bag');
+    return (
+      t.includes('add to cart') ||
+      t.includes('add to bag') ||
+      l.includes('add to cart') ||
+      l.includes('add to bag')
+    );
   });
   if (btn) {
     btn.click();
@@ -208,6 +219,8 @@ async function runInBackgroundTab(url, func, closeAfter = true) {
 
 function renderCard(containerId, items, index, label, rowKey, scaleVal) {
   const el = document.getElementById(containerId);
+  if (!el) return;
+
   if (!items || items.length === 0) {
     el.innerHTML = `<div class="empty-state">No matching ${label.toLowerCase()}.<br>Adjust your filters or save more items from ThredUp.</div>`;
     return;
@@ -296,6 +309,7 @@ function renderAll() {
 
 function renderBoardSelect() {
   const sel = document.getElementById('board-filter');
+  if (!sel) return;
   sel.innerHTML = boards
     .map((b) => `<option value="${escapeHtml(b)}" ${b === activeBoard ? 'selected' : ''}>${escapeHtml(b)}</option>`)
     .join('');
@@ -304,12 +318,14 @@ function renderBoardSelect() {
 function renderSavedOutfits() {
   renderBoardSelect();
   const listEl = document.getElementById('saved-list');
+  const countEl = document.getElementById('saved-count');
+  if (!listEl) return;
 
   const visibleOutfits = savedOutfits
     .map((combo, realIdx) => ({ combo, realIdx }))
     .filter(({ combo }) => activeBoard === 'All Outfits' || (combo.board || 'Favorites') === activeBoard);
 
-  document.getElementById('saved-count').textContent = visibleOutfits.length;
+  if (countEl) countEl.textContent = visibleOutfits.length;
 
   if (visibleOutfits.length === 0) {
     listEl.innerHTML = `<div class="empty-state" style="margin-top:20px;">No saved outfits in this board yet.<br>Click <strong>♥ Save Outfit</strong> (or press <strong>S</strong>).</div>`;
@@ -391,7 +407,6 @@ function shuffle() {
   const fBottoms = getFilteredBottoms();
   if (fTops.length === 0 && fBottoms.length === 0) return;
 
-  // Try up to 40 random pairings to respect Max Outfit Total price cap
   const maxAttempts = filters.maxTotal !== null ? 40 : 1;
   let foundWithinBudget = false;
 
@@ -608,6 +623,7 @@ function exportOutfitCard() {
 // Mouse Wheel Scrolling over Tops or Bottoms wheels
 function attachWheelScroll(elementId, row) {
   const el = document.getElementById(elementId);
+  if (!el) return;
   let lastScrollTime = 0;
 
   el.addEventListener(
@@ -665,12 +681,21 @@ document.getElementById('bottom-scale').addEventListener('input', (e) => {
   renderAll();
 });
 
-// Filter Controls
-document.getElementById('color-filter').addEventListener('change', (e) => {
-  filters.color = e.target.value;
-  topIndex = 0;
-  bottomIndex = 0;
-  renderAll();
+// Color Swatches
+function setActiveColorSwatch(color) {
+  filters.color = color;
+  document.querySelectorAll('#color-swatches .swatch-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color === color);
+  });
+}
+
+document.querySelectorAll('#color-swatches .swatch-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setActiveColorSwatch(btn.dataset.color || 'all');
+    topIndex = 0;
+    bottomIndex = 0;
+    renderAll();
+  });
 });
 
 const parseOptionalNum = (val) => {
@@ -697,7 +722,7 @@ document.getElementById('max-total-price').addEventListener('input', (e) => {
 
 document.getElementById('reset-filters-btn').addEventListener('click', () => {
   filters = { color: 'all', maxTop: null, maxBottom: null, maxTotal: null };
-  document.getElementById('color-filter').value = 'all';
+  setActiveColorSwatch('all');
   document.getElementById('max-top-price').value = '';
   document.getElementById('max-bottom-price').value = '';
   document.getElementById('max-total-price').value = '';
@@ -748,7 +773,7 @@ chrome.storage.local.get(['tops', 'bottoms', 'savedOutfits', 'dismissedUrls', 'b
   renderSavedOutfits();
 });
 
-// Live polling using shared scraper.js while skipping dismissed items
+// Live polling using shared scraper.js (supports mixed, single-category, and legacy payloads)
 let isPolling = false;
 async function pollThredUpTabs() {
   if (isPolling) return;
@@ -776,29 +801,47 @@ async function pollThredUpTabs() {
       }
 
       const payload = results?.[0]?.result;
-      if (!payload || !payload.category || payload.items.length === 0) continue;
+      if (!payload) continue;
 
-      if (payload.category === 'tops') {
-        const existingUrls = new Set(tops.map((i) => i.url));
-        const newItems = payload.items.filter(
-          (i) => !existingUrls.has(i.url) && !dismissedSet.has(i.url)
+      let incomingTops = [];
+      let incomingBottoms = [];
+
+      if (Array.isArray(payload.tops)) incomingTops = payload.tops;
+      if (Array.isArray(payload.bottoms)) incomingBottoms = payload.bottoms;
+
+      // Safe fallback if a cached scraper.js returns legacy { category, items }
+      if (Array.isArray(payload.items)) {
+        if (payload.category === 'tops') incomingTops = payload.items;
+        else if (payload.category === 'bottoms') incomingBottoms = payload.items;
+      }
+
+      let changed = false;
+
+      if (incomingTops.length > 0) {
+        const existingTopUrls = new Set(tops.map((i) => i.url));
+        const newTops = incomingTops.filter(
+          (i) => i && i.url && !existingTopUrls.has(i.url) && !dismissedSet.has(i.url)
         );
-        if (newItems.length > 0) {
-          tops = [...tops, ...newItems];
+        if (newTops.length > 0) {
+          tops = [...tops, ...newTops];
           await chrome.storage.local.set({ tops });
-          renderAll();
-        }
-      } else if (payload.category === 'bottoms') {
-        const existingUrls = new Set(bottoms.map((i) => i.url));
-        const newItems = payload.items.filter(
-          (i) => !existingUrls.has(i.url) && !dismissedSet.has(i.url)
-        );
-        if (newItems.length > 0) {
-          bottoms = [...bottoms, ...newItems];
-          await chrome.storage.local.set({ bottoms });
-          renderAll();
+          changed = true;
         }
       }
+
+      if (incomingBottoms.length > 0) {
+        const existingBottomUrls = new Set(bottoms.map((i) => i.url));
+        const newBottoms = incomingBottoms.filter(
+          (i) => i && i.url && !existingBottomUrls.has(i.url) && !dismissedSet.has(i.url)
+        );
+        if (newBottoms.length > 0) {
+          bottoms = [...bottoms, ...newBottoms];
+          await chrome.storage.local.set({ bottoms });
+          changed = true;
+        }
+      }
+
+      if (changed) renderAll();
     }
   } finally {
     isPolling = false;

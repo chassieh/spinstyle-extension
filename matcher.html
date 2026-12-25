@@ -100,12 +100,17 @@
       background: #faf9f7;
       border-bottom: 1px solid #e5e3de;
       display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+    .filter-row {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      flex-shrink: 0;
-      font-size: 12px;
     }
     .filter-group {
       display: flex;
@@ -120,7 +125,6 @@
       align-items: center;
       gap: 4px;
     }
-    .filter-group select,
     .filter-group input[type="number"] {
       padding: 4px 8px;
       border-radius: 6px;
@@ -128,8 +132,6 @@
       background: #fff;
       font-size: 12px;
       color: #1c1c1c;
-    }
-    .filter-group input[type="number"] {
       width: 64px;
     }
     .filter-group input[type="range"] {
@@ -140,6 +142,64 @@
     .filter-count {
       color: #666;
       font-size: 11px;
+    }
+
+    /* Color Swatch Row */
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .swatch-label {
+      color: #555;
+      font-weight: 600;
+      margin-right: 2px;
+    }
+    .color-swatches {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .swatch-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      padding: 0;
+      position: relative;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .swatch-btn:hover {
+      transform: scale(1.15);
+    }
+    .swatch-btn.active {
+      box-shadow: 0 0 0 2px #faf9f7, 0 0 0 4px #1c1c1c;
+      transform: scale(1.08);
+    }
+    .swatch-btn.all-swatch {
+      width: auto;
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #333;
+      background: #fff;
+      border: 1px solid #d4d2cc;
+    }
+    .swatch-btn.all-swatch.active {
+      background: #1c1c1c;
+      color: #fff;
+      border-color: #1c1c1c;
+      box-shadow: none;
+      transform: none;
     }
 
     /* Main Split Layout */
@@ -227,8 +287,8 @@
     /* 5-Card Slide Wheel Track */
     .wheel-track {
       flex: 1;
-      height: calc(39vh - 30px);
-      min-height: 225px;
+      height: calc(39vh - 36px);
+      min-height: 215px;
       position: relative;
       display: flex;
       align-items: center;
@@ -569,37 +629,41 @@
   </header>
 
   <div class="filter-strip">
-    <div class="filter-group">
-      <label for="color-filter">Color:</label>
-      <select id="color-filter">
-        <option value="all">All Colors</option>
-        <option value="black">Black</option>
-        <option value="white">White</option>
-        <option value="cream">Cream / Beige</option>
-        <option value="gray">Gray</option>
-        <option value="brown">Brown</option>
-        <option value="red">Red</option>
-        <option value="pink">Pink</option>
-        <option value="orange">Orange</option>
-        <option value="yellow">Yellow</option>
-        <option value="green">Green</option>
-        <option value="blue">Blue</option>
-        <option value="purple">Purple</option>
-        <option value="multi">Multi / Print</option>
-      </select>
+    <div class="filter-row">
+      <div class="filter-group">
+        <label for="max-top-price">Max Top $</label>
+        <input type="number" id="max-top-price" min="0" step="1" placeholder="Any">
 
-      <label for="max-top-price">Max Top $</label>
-      <input type="number" id="max-top-price" min="0" step="1" placeholder="Any">
+        <label for="max-bottom-price">Max Bottom $</label>
+        <input type="number" id="max-bottom-price" min="0" step="1" placeholder="Any">
 
-      <label for="max-bottom-price">Max Bottom $</label>
-      <input type="number" id="max-bottom-price" min="0" step="1" placeholder="Any">
+        <label for="max-total-price">Max Outfit $</label>
+        <input type="number" id="max-total-price" min="0" step="1" placeholder="Any">
 
-      <label for="max-total-price">Max Outfit $</label>
-      <input type="number" id="max-total-price" min="0" step="1" placeholder="Any">
-
-      <button class="mini-btn" id="reset-filters-btn">Reset Filters</button>
+        <button class="mini-btn" id="reset-filters-btn">Reset Filters</button>
+      </div>
+      <div class="filter-count" id="filter-status">Showing all items</div>
     </div>
-    <div class="filter-count" id="filter-status">Showing all items</div>
+
+    <div class="swatch-row">
+      <span class="swatch-label">Color:</span>
+      <div class="color-swatches" id="color-swatches" role="group" aria-label="Filter by color">
+        <button type="button" class="swatch-btn all-swatch active" data-color="all" title="All Colors">All</button>
+        <button type="button" class="swatch-btn" data-color="black" title="Black" aria-label="Black" style="background:#1c1c1c;"></button>
+        <button type="button" class="swatch-btn" data-color="white" title="White" aria-label="White" style="background:#ffffff;"></button>
+        <button type="button" class="swatch-btn" data-color="cream" title="Cream / Beige" aria-label="Cream or Beige" style="background:#e8dcc4;"></button>
+        <button type="button" class="swatch-btn" data-color="gray" title="Gray" aria-label="Gray" style="background:#8e9299;"></button>
+        <button type="button" class="swatch-btn" data-color="brown" title="Brown" aria-label="Brown" style="background:#7a4b2a;"></button>
+        <button type="button" class="swatch-btn" data-color="red" title="Red" aria-label="Red" style="background:#c92a2a;"></button>
+        <button type="button" class="swatch-btn" data-color="pink" title="Pink" aria-label="Pink" style="background:#f06595;"></button>
+        <button type="button" class="swatch-btn" data-color="orange" title="Orange" aria-label="Orange" style="background:#f76707;"></button>
+        <button type="button" class="swatch-btn" data-color="yellow" title="Yellow" aria-label="Yellow" style="background:#fcc419;"></button>
+        <button type="button" class="swatch-btn" data-color="green" title="Green" aria-label="Green" style="background:#2b8a3e;"></button>
+        <button type="button" class="swatch-btn" data-color="blue" title="Blue" aria-label="Blue" style="background:#1971c2;"></button>
+        <button type="button" class="swatch-btn" data-color="purple" title="Purple" aria-label="Purple" style="background:#7048e8;"></button>
+        <button type="button" class="swatch-btn" data-color="multi" title="Multi / Print" aria-label="Multi or Print" style="background:conic-gradient(#c92a2a, #fcc419, #2b8a3e, #1971c2, #7048e8, #f06595, #c92a2a);"></button>
+      </div>
+    </div>
   </div>
 
   <main>
