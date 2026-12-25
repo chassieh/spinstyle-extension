@@ -1,6 +1,7 @@
 let tops = [];
 let bottoms = [];
 let savedOutfits = [];
+let dismissedUrls = [];
 let topIndex = 0;
 let bottomIndex = 0;
 
@@ -244,15 +245,25 @@ async function saveCurrentOutfit() {
 }
 
 async function removeCurrentItem(rowKey) {
+  let removedUrl = null;
+
   if (rowKey === 'tops' && tops.length > 0) {
+    removedUrl = tops[topIndex].url;
     tops.splice(topIndex, 1);
     if (topIndex >= tops.length) topIndex = Math.max(0, tops.length - 1);
     await chrome.storage.local.set({ tops });
   } else if (rowKey === 'bottoms' && bottoms.length > 0) {
+    removedUrl = bottoms[bottomIndex].url;
     bottoms.splice(bottomIndex, 1);
     if (bottomIndex >= bottoms.length) bottomIndex = Math.max(0, bottoms.length - 1);
     await chrome.storage.local.set({ bottoms });
   }
+
+  if (removedUrl && !dismissedUrls.includes(removedUrl)) {
+    dismissedUrls.push(removedUrl);
+    await chrome.storage.local.set({ dismissedUrls });
+  }
+
   renderAll();
   showToast('Item removed');
 }
@@ -267,7 +278,7 @@ function attachWheelScroll(elementId, row) {
     (e) => {
       e.preventDefault();
       const now = Date.now();
-      if (now - lastScrollTime < 60) return; // Prevents flying past items on smooth/fast wheels
+      if (now - lastScrollTime < 60) return;
       lastScrollTime = now;
 
       const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -300,88 +311,16 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Load Data
-chrome.storage.local.get(['tops', 'bottoms', 'savedOutfits'], (data) => {
+chrome.storage.local.get(['tops', 'bottoms', 'savedOutfits', 'dismissedUrls'], (data) => {
   tops = data.tops || [];
   bottoms = data.bottoms || [];
   savedOutfits = data.savedOutfits || [];
+  dismissedUrls = data.dismissedUrls || [];
   renderAll();
   renderSavedOutfits();
 });
 
-// Directly polls your open ThredUp tab every 1.5s and appends new items as you scroll or change pages
-function scrapeFromTab() {
-  const url = decodeURIComponent(window.location.href).toLowerCase();
-  const h1 = (document.querySelector('h1')?.innerText || '').toLowerCase();
-  const combined = `${url} ${h1}`;
-
-  let category = null;
-  if (/(skirt|pant|jean|short|trouser|legging|bottom|culotte|jogger)/.test(combined)) {
-    category = 'bottoms';
-  } else if (/(top|shirt|blouse|sweater|tee|camisole|cardigan|hoodie|pullover|tunic|tank)/.test(combined)) {
-    category = 'tops';
-  }
-  if (!category) return null;
-
-  const items = [];
-  const seen = new Set();
-
-  document.querySelectorAll('a[href]').forEach((link) => {
-    const href = link.href.split('?')[0];
-    const looksLikeProduct = href.includes('/product/') || /\/\d{6,}/.test(href);
-    if (!looksLikeProduct || seen.has(href)) return;
-
-    const card =
-      link.closest('article, li, [data-testid*="grid"], [data-testid*="product"]') ||
-      link.parentElement;
-
-    const imgCandidates = Array.from(
-      card ? card.querySelectorAll('img') : link.querySelectorAll('img')
-    ).filter((img) => {
-      const src =
-        img.currentSrc ||
-        img.src ||
-        img.getAttribute('data-src') ||
-        (img.srcset ? img.srcset.split(',')[0].trim().split(' ')[0] : '');
-      return src && !src.startsWith('data:');
-    });
-
-    if (imgCandidates.length === 0) return;
-
-    const getUrl = (img) =>
-      img.currentSrc ||
-      img.src ||
-      img.getAttribute('data-src') ||
-      (img.srcset ? img.srcset.split(',')[0].trim().split(' ')[0] : '');
-
-    let chosenImg =
-      imgCandidates.find((img) => /front/i.test(img.alt || '') || /front/i.test(getUrl(img))) ||
-      imgCandidates.find((img) => !/back/i.test(img.alt || '') && !/back/i.test(getUrl(img)));
-
-    if (!chosenImg) {
-      chosenImg = imgCandidates[0];
-    } else if (imgCandidates.length > 1 && chosenImg === imgCandidates[0]) {
-      const firstUrl = getUrl(imgCandidates[0]);
-      const secondUrl = getUrl(imgCandidates[1]);
-      if (!/front/i.test(firstUrl) && !/back/i.test(secondUrl)) {
-        chosenImg = imgCandidates[1];
-      }
-    }
-
-    const rawText = (card ? card.innerText : '').replace(/\s+/g, ' ').trim();
-    const priceMatch = rawText.match(/\$\d+(?:\.\d{2})?/);
-
-    seen.add(href);
-    items.push({
-      url: href,
-      img: getUrl(chosenImg),
-      title: (chosenImg.alt || '').trim() || 'ThredUp Item',
-      price: priceMatch ? priceMatch[0] : ''
-    });
-  });
-
-  return { category, items };
-}
-
+// Live polling using shared scraper.js while skipping dismissed items
 let isPolling = false;
 async function pollThredUpTabs() {
   if (isPolling) return;
@@ -389,13 +328,20 @@ async function pollThredUpTabs() {
 
   try {
     const tabs = await chrome.tabs.query({ url: '*://*.thredup.com/*' });
+    const dismissedSet = new Set(dismissedUrls);
+
     for (const tab of tabs) {
       if (!tab.id) continue;
       let results;
       try {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          files: ['scraper.js']
+        });
+
         results = await chrome.scripting.executeScript({
           target: { tabId: tab.id },
-          func: scrapeFromTab
+          func: () => scrapeThredUpWithCategory()
         });
       } catch (_) {
         continue;
@@ -406,7 +352,9 @@ async function pollThredUpTabs() {
 
       if (payload.category === 'tops') {
         const existingUrls = new Set(tops.map((i) => i.url));
-        const newItems = payload.items.filter((i) => !existingUrls.has(i.url));
+        const newItems = payload.items.filter(
+          (i) => !existingUrls.has(i.url) && !dismissedSet.has(i.url)
+        );
         if (newItems.length > 0) {
           tops = [...tops, ...newItems];
           await chrome.storage.local.set({ tops });
@@ -414,7 +362,9 @@ async function pollThredUpTabs() {
         }
       } else if (payload.category === 'bottoms') {
         const existingUrls = new Set(bottoms.map((i) => i.url));
-        const newItems = payload.items.filter((i) => !existingUrls.has(i.url));
+        const newItems = payload.items.filter(
+          (i) => !existingUrls.has(i.url) && !dismissedSet.has(i.url)
+        );
         if (newItems.length > 0) {
           bottoms = [...bottoms, ...newItems];
           await chrome.storage.local.set({ bottoms });
