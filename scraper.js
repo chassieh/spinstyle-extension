@@ -3,12 +3,27 @@
 function classifyGarment(text, url) {
   const combined = `${text || ''} ${decodeURIComponent(url || '')}`.toLowerCase();
 
-  // Exclude shoes, handbags, accessories, jewelry, dresses, outerwear, swim, etc. (handles plurals)
+  // Exclude outerwear, swim, intimates, sleepwear, etc.
   const excludePattern =
-    /\b(dress|dresses|gown|gowns|jumpsuit|jumpsuits|romper|rompers|swimsuit|swimsuits|bikini|bikinis|shoe|shoes|boot|boots|heel|heels|sandal|sandals|sneaker|sneakers|flat|flats|loafer|loafers|mule|mules|clog|clogs|pump|pumps|wedge|wedges|flip\s*flop|flip\s*flops|footwear|bag|bags|handbag|handbags|purse|purses|tote|totes|clutch|clutches|backpack|backpacks|wallet|wallets|crossbody|satchel|accessory|accessories|scarf|scarves|belt|belts|hat|hats|sunglass|sunglasses|jewelry|necklace|necklaces|earring|earrings|bracelet|bracelets|ring|rings|watch|watches|coat|coats|jacket|jackets|blazer|blazers|vest|vests|outerwear|sock|socks|tight|tights|pajama|pajamas|robe|robes|bra|bras|underwear|kimono|kimonos)\b/;
+    /\b(swimsuit|swimsuits|bikini|bikinis|coat|coats|jacket|jackets|blazer|blazers|vest|vests|outerwear|sock|socks|tight|tights|pajama|pajamas|robe|robes|bra|bras|underwear|kimono|kimonos)\b/;
   if (excludePattern.test(combined)) return null;
 
-  // Bottoms first (so "cropped pant" or "high-rise jean" never gets misclassified)
+  // Shoes (check before dresses/bottoms so "dress shoe" or "bootcut" is handled cleanly)
+  const shoesPattern =
+    /\b(shoe|shoes|boot|boots|bootie|booties|heel|heels|sandal|sandals|sneaker|sneakers|flat|flats|loafer|loafers|mule|mules|clog|clogs|pump|pumps|wedge|wedges|flip\s*flop|flip\s*flops|footwear|espadrille|espadrilles|oxford|oxfords|moccasin|moccasins|slipper|slippers)\b/;
+  if (shoesPattern.test(combined)) return 'shoes';
+
+  // Bags, scarves & accessories
+  const accessoriesPattern =
+    /\b(bag|bags|handbag|handbags|purse|purses|tote|totes|clutch|clutches|backpack|backpacks|wallet|wallets|crossbody|satchel|satchels|wristlet|wristlets|hobo|fanny\s*pack|accessory|accessories|scarf|scarves|belt|belts|hat|hats|beanie|beanies|cap|caps|sunglass|sunglasses|jewelry|necklace|necklaces|earring|earrings|bracelet|bracelets|ring|rings|watch|watches|gloves|shawl|wrap)\b/;
+  if (accessoriesPattern.test(combined)) return 'accessories';
+
+  // Dresses, gowns, jumpsuits & rompers
+  const dressesPattern =
+    /\b(dress|dresses|gown|gowns|jumpsuit|jumpsuits|romper|rompers|sundress|sundresses|maxi|midi|mini\s+dress|cocktail\s+dress|casual\s+dress|sweater\s+dress|shirt\s+dress|wrap\s+dress)\b/;
+  if (dressesPattern.test(combined)) return 'dresses';
+
+  // Bottoms (before tops so "cropped pant" or "high-rise jean" never gets misclassified)
   const bottomsPattern =
     /\b(skirt|skirts|pant|pants|jean|jeans|denim|short|shorts|trouser|trousers|legging|leggings|bottom|bottoms|culotte|culottes|jogger|joggers|skort|skorts|capri|capris|chino|chinos|slack|slacks|cargo|khaki|khakis|palazzo|flare|bootcut|straight leg|wide leg|jegging|jeggings)\b/;
   if (bottomsPattern.test(combined)) return 'bottoms';
@@ -67,6 +82,23 @@ function extractThredUpItems() {
     return '';
   };
 
+  const isJunkBrandLine = (txt) => {
+    if (!txt) return true;
+    const t = txt.trim();
+    return (
+      t.length < 2 ||
+      t.length > 40 ||
+      /^\$/.test(t) ||
+      /^size\b/i.test(t) ||
+      /^\d+%?\s*off/i.test(t) ||
+      /^est\.\s*retail/i.test(t) ||
+      /^new with tags/i.test(t) ||
+      /^image\s+\d+\s+of\s+\d+$/i.test(t) ||
+      /^\d+\s*\/\s*\d+$/.test(t) ||
+      /^(favorite|save|quick view|similar|more colors)$/i.test(t)
+    );
+  };
+
   const extractSize = (card, rawText) => {
     if (card) {
       const sizeEl = card.querySelector(
@@ -74,18 +106,18 @@ function extractThredUpItems() {
       );
       if (sizeEl) {
         const txt = (sizeEl.innerText || sizeEl.getAttribute('aria-label') || '').trim();
-        const m = txt.match(/Size\s+([A-Za-z0-9.\s/-]{1,10})/i);
+        const m = txt.match(/Size\s+([A-Za-z0-9.\s/-]{1,12})/i);
         if (m) return m[1].trim();
-        if (txt && txt.length <= 10) return txt.replace(/^size\s*/i, '').trim();
+        if (txt && txt.length <= 12) return txt.replace(/^size\s*/i, '').trim();
       }
     }
     const sizeMatch = rawText.match(
-      /\bSize\s+((?:XXS|XS|S|M|L|XL|XXL|2X|3X|4X|OS|One Size|\d{1,2}(?:\s*[PTL])?))\b/i
+      /\bSize\s+((?:XXS|XS|S|M|L|XL|XXL|2X|3X|4X|5XL|OS|One Size|\d{1,2}(?:\.\d)?(?:\s*[PTLW])?))\b/i
     );
     if (sizeMatch) return sizeMatch[1].toUpperCase();
 
     const tokenMatch = rawText.match(
-      /(?:^|\s|•|\|)(XXS|XS|XXL|2X|3X|4X|XL|OS)(?:\s|$|•|\|)/i
+      /(?:^|\s|•|\|)(XXS|XS|XXL|2X|3X|4X|5XL|XL|OS)(?:\s|$|•|\|)/i
     );
     if (tokenMatch) return tokenMatch[1].toUpperCase();
 
@@ -99,13 +131,7 @@ function extractThredUpItems() {
       );
       if (brandEl) {
         const txt = (brandEl.innerText || '').trim();
-        if (
-          txt &&
-          txt.length >= 2 &&
-          txt.length <= 40 &&
-          !/^\$/.test(txt) &&
-          !/^size\b/i.test(txt)
-        ) {
+        if (!isJunkBrandLine(txt)) {
           return txt;
         }
       }
@@ -115,28 +141,29 @@ function extractThredUpItems() {
       const lines = card.innerText
         .split('\n')
         .map((l) => l.trim())
-        .filter(
-          (l) =>
-            l.length >= 2 &&
-            !/^\$/.test(l) &&
-            !/^size\b/i.test(l) &&
-            !/^\d+%?\s*off/i.test(l) &&
-            !/^est\.\s*retail/i.test(l) &&
-            !/^new with tags/i.test(l)
-        );
-      if (lines.length > 0 && lines[0].length <= 40) {
+        .filter((l) => !isJunkBrandLine(l));
+      if (lines.length > 0) {
         return lines[0];
       }
     }
 
     if (imgAlt && imgAlt.length > 2) {
-      const cleaned = imgAlt.replace(/^front\s+view\s+of\s+/i, '').trim();
+      const cleaned = imgAlt
+        .replace(/^front\s+view\s+of\s+/i, '')
+        .replace(/^image\s+\d+\s+of\s+\d+\s*/i, '')
+        .trim();
       const parts = cleaned.split(/\s+/);
-      if (parts.length >= 2) return parts.slice(0, 2).join(' ');
+      if (parts.length >= 2) {
+        const candidate = parts.slice(0, 2).join(' ');
+        if (!isJunkBrandLine(candidate)) return candidate;
+      }
     }
 
-    const beforePrice = rawText.split('$')[0].trim();
-    if (beforePrice && beforePrice.length <= 36) return beforePrice;
+    const beforePrice = rawText
+      .split('$')[0]
+      .replace(/image\s+\d+\s+of\s+\d+/gi, '')
+      .trim();
+    if (!isJunkBrandLine(beforePrice) && beforePrice.length <= 36) return beforePrice;
 
     return '';
   };
@@ -183,7 +210,6 @@ function extractThredUpItems() {
     const priceMatch = rawText.match(/\$\d+(?:\.\d{2})?/);
 
     const detectedCategory = classifyGarment(`${imgAlt} ${rawText}`, href);
-    // Skip shoes, bags, accessories, jewelry, dresses, outerwear, etc.
     if (!detectedCategory) return;
 
     const brand = extractBrand(card, imgAlt, rawText);
@@ -207,21 +233,23 @@ function extractThredUpItems() {
 }
 
 // Used by matcher.js live polling:
-// 1. If the page itself is clearly Tops or Bottoms, assign all items to that row.
-// 2. If it's a broad/mixed page (e.g. Women's Recommended), sort each item individually!
+// 1. If the page itself is clearly a single category, assign all items to that row.
+// 2. If it's a broad/mixed page, sort each item by its own detectedCategory!
 function scrapeThredUpWithCategory() {
   const url = decodeURIComponent(window.location.href).toLowerCase();
   const h1 = (document.querySelector('h1')?.innerText || '').toLowerCase();
   const combined = `${url} ${h1}`;
 
   let pageCategory = null;
-  if (/(skirt|pant|jean|short|trouser|legging|bottom|culotte|jogger)/.test(combined)) {
+  if (/(\/dresses\b|category_tags=dresses|women's dresses|women’s dresses)/.test(combined)) {
+    pageCategory = 'dresses';
+  } else if (/(\/shoes\b|category_tags=shoes|women's shoes|women’s shoes)/.test(combined)) {
+    pageCategory = 'shoes';
+  } else if (/(\/handbags\b|\/accessories\b|category_tags=handbags|category_tags=accessories|scarves)/.test(combined)) {
+    pageCategory = 'accessories';
+  } else if (/(skirt|pant|jean|short|trouser|legging|bottom|culotte|jogger)/.test(combined) && !/excluded=/.test(url)) {
     pageCategory = 'bottoms';
-  } else if (
-    /(top|shirt|blouse|sweater|tee|camisole|cardigan|hoodie|pullover|tunic|tank)/.test(
-      combined
-    )
-  ) {
+  } else if (/(top|shirt|blouse|sweater|tee|camisole|cardigan|hoodie|pullover|tunic|tank)/.test(combined) && !/excluded=/.test(url)) {
     pageCategory = 'tops';
   }
 
@@ -233,20 +261,30 @@ function scrapeThredUpWithCategory() {
       mode: 'single',
       category: pageCategory,
       tops: pageCategory === 'tops' ? allItems : [],
-      bottoms: pageCategory === 'bottoms' ? allItems : []
+      bottoms: pageCategory === 'bottoms' ? allItems : [],
+      dresses: pageCategory === 'dresses' ? allItems : [],
+      shoes: pageCategory === 'shoes' ? allItems : [],
+      accessories: pageCategory === 'accessories' ? allItems : []
     };
   }
 
-  // Mixed / Recommended page: sort each item by its own detectedCategory
   const tops = allItems.filter((item) => item.detectedCategory === 'tops');
   const bottoms = allItems.filter((item) => item.detectedCategory === 'bottoms');
+  const dresses = allItems.filter((item) => item.detectedCategory === 'dresses');
+  const shoes = allItems.filter((item) => item.detectedCategory === 'shoes');
+  const accessories = allItems.filter((item) => item.detectedCategory === 'accessories');
 
-  if (tops.length === 0 && bottoms.length === 0) return null;
+  if (!tops.length && !bottoms.length && !dresses.length && !shoes.length && !accessories.length) {
+    return null;
+  }
 
   return {
     mode: 'mixed',
     category: 'mixed',
     tops,
-    bottoms
+    bottoms,
+    dresses,
+    shoes,
+    accessories
   };
 }

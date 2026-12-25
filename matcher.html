@@ -28,6 +28,12 @@
       flex-shrink: 0;
       gap: 12px;
     }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
     .brand {
       font-size: 16px;
       font-weight: 700;
@@ -46,6 +52,30 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
+    .mode-toggle {
+      display: inline-flex;
+      background: #f0eee9;
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #555;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: #1c1c1c;
+      color: #fff;
+    }
+
     .toolbar {
       display: flex;
       align-items: center;
@@ -176,9 +206,7 @@
       align-items: center;
       justify-content: center;
     }
-    .swatch-btn:hover {
-      transform: scale(1.15);
-    }
+    .swatch-btn:hover { transform: scale(1.15); }
     .swatch-btn.active {
       box-shadow: 0 0 0 2px #faf9f7, 0 0 0 4px #1c1c1c;
       transform: scale(1.08);
@@ -220,6 +248,8 @@
       padding: 12px 16px;
       overflow: hidden;
     }
+    .hidden { display: none !important; }
+
     .row-controls {
       width: 100%;
       max-width: 980px;
@@ -261,6 +291,49 @@
       justify-content: center;
       gap: 10px;
     }
+
+    /* Side-by-side Split Row for Shoes + Bags/Accessories */
+    .split-pair-row {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .half-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .half-col .row-controls {
+      padding: 0 42px;
+    }
+    .half-col .carousel-row {
+      gap: 6px;
+    }
+    .half-col .nav-btn {
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+    }
+    .half-col .wheel-track {
+      height: calc(35vh - 30px);
+      min-height: 195px;
+    }
+    .half-col .card {
+      width: min(215px, 66%);
+    }
+    .half-col .card[data-slot="-1"] {
+      transform: translateX(-54%) scale(0.76);
+      opacity: 0.45;
+    }
+    .half-col .card[data-slot="1"] {
+      transform: translateX(54%) scale(0.76);
+      opacity: 0.45;
+    }
+
     .nav-btn {
       width: 40px;
       height: 40px;
@@ -312,7 +385,6 @@
       transition: transform 0.22s ease, opacity 0.22s ease, box-shadow 0.22s ease;
     }
 
-    /* Center Active Card (Slot 0) */
     .card[data-slot="0"] {
       transform: translateX(0) scale(1);
       opacity: 1;
@@ -323,8 +395,6 @@
       border-color: #f04438;
       background: #fffbfa;
     }
-
-    /* Inner Wing Cards (-1 and +1) */
     .card[data-slot="-1"] {
       transform: translateX(-62%) scale(0.80);
       opacity: 0.58;
@@ -337,8 +407,6 @@
       z-index: 3;
       cursor: pointer;
     }
-
-    /* Outer Wing Cards (-2 and +2) */
     .card[data-slot="-2"] {
       transform: translateX(-112%) scale(0.62);
       opacity: 0.26;
@@ -351,12 +419,7 @@
       z-index: 1;
       cursor: pointer;
     }
-
-    .card[data-slot]:not([data-slot="0"]):hover {
-      opacity: 0.86;
-    }
-
-    /* Keep side cards visually clean (photo only) */
+    .card[data-slot]:not([data-slot="0"]):hover { opacity: 0.86; }
     .card[data-slot]:not([data-slot="0"]) .card-top-bar,
     .card[data-slot]:not([data-slot="0"]) .card-meta,
     .card[data-slot]:not([data-slot="0"]) .card-badges {
@@ -404,7 +467,6 @@
       transition: transform 0.15s ease;
     }
 
-    /* Brand & Size Pills on Active Card */
     .card-badges {
       display: flex;
       align-items: center;
@@ -420,7 +482,7 @@
       border-radius: 6px;
       background: #f2f1ed;
       color: #2d2d2d;
-      max-width: 165px;
+      max-width: 145px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -450,14 +512,15 @@
       text-decoration: none;
       font-weight: 600;
       font-size: 12px;
+      white-space: nowrap;
     }
     .card-link:hover { text-decoration: underline; }
     .counter { font-size: 11px; color: #888; }
     .empty-state {
       color: #777;
-      font-size: 13px;
+      font-size: 12px;
       text-align: center;
-      padding: 20px;
+      padding: 16px;
       line-height: 1.5;
     }
 
@@ -614,13 +677,19 @@
 </head>
 <body>
   <header>
-    <div class="brand">
-      SpinStyle Outfit Matcher <span>v2.1</span>
+    <div class="brand-wrap">
+      <div class="brand">
+        SpinStyle <span>v2.2</span>
+      </div>
+      <div class="mode-toggle" role="tablist" aria-label="Outfit mode">
+        <button type="button" class="mode-btn active" id="mode-separates-btn">Tops + Bottoms</button>
+        <button type="button" class="mode-btn" id="mode-dresses-btn">Dresses + Shoes/Bags</button>
+      </div>
     </div>
     <div class="toolbar">
       <div class="total-badge" id="total-price">Total: $0.00</div>
-      <button class="pill-btn" id="check-sold-btn" title="Check if current pair is still available on ThredUp">Check Stock</button>
-      <button class="pill-btn" id="cart-btn" title="Open both and attempt to add to ThredUp cart">🛒 Cart Helper</button>
+      <button class="pill-btn" id="check-sold-btn" title="Check if current items are still available on ThredUp">Check Stock</button>
+      <button class="pill-btn" id="cart-btn" title="Open items and attempt to add to ThredUp cart">🛒 Cart Helper</button>
       <button class="pill-btn" id="share-btn" title="Copy shareable outfit summary">Share</button>
       <button class="pill-btn" id="export-btn" title="Download a shareable HTML outfit card">Export Card</button>
       <button class="pill-btn" id="shuffle-btn">Shuffle</button>
@@ -631,10 +700,10 @@
   <div class="filter-strip">
     <div class="filter-row">
       <div class="filter-group">
-        <label for="max-top-price">Max Top $</label>
+        <label for="max-top-price" id="max-primary-label">Max Top $</label>
         <input type="number" id="max-top-price" min="0" step="1" placeholder="Any">
 
-        <label for="max-bottom-price">Max Bottom $</label>
+        <label for="max-bottom-price" id="max-secondary-label">Max Bottom $</label>
         <input type="number" id="max-bottom-price" min="0" step="1" placeholder="Any">
 
         <label for="max-total-price">Max Outfit $</label>
@@ -661,17 +730,16 @@
         <button type="button" class="swatch-btn" data-color="green" title="Green" aria-label="Green" style="background:#2b8a3e;"></button>
         <button type="button" class="swatch-btn" data-color="blue" title="Blue" aria-label="Blue" style="background:#1971c2;"></button>
         <button type="button" class="swatch-btn" data-color="purple" title="Purple" aria-label="Purple" style="background:#7048e8;"></button>
-        <button type="button" class="swatch-btn" data-color="multi" title="Multi / Print" aria-label="Multi or Print" style="background:conic-gradient(#c92a2a, #fcc419, #2b8a3e, #1971c2, #7048e8, #f06595, #c92a2a);"></button>
       </div>
     </div>
   </div>
 
   <main>
-    <section class="stage">
+    <!-- STAGE 1: Tops + Bottoms -->
+    <section class="stage" id="stage-separates">
       <div class="row-controls">
         <div class="row-controls-left">
           <button class="mini-btn" id="lock-top-btn">🔓 Lock Top</button>
-          <span id="top-lock-hint"></span>
         </div>
         <div class="row-controls-right">
           <label for="top-scale">Top Scale</label>
@@ -688,7 +756,6 @@
       <div class="row-controls">
         <div class="row-controls-left">
           <button class="mini-btn" id="lock-bottom-btn">🔓 Lock Bottom</button>
-          <span id="bottom-lock-hint"></span>
         </div>
         <div class="row-controls-right">
           <label for="bottom-scale">Bottom Scale</label>
@@ -705,6 +772,69 @@
       <div class="hints">
         <span><kbd>←</kbd> <kbd>→</kbd> Tops</span>
         <span><kbd>A</kbd> <kbd>D</kbd> Bottoms</span>
+        <span><kbd>R</kbd> Shuffle</span>
+        <span><kbd>S</kbd> Save Outfit</span>
+      </div>
+    </section>
+
+    <!-- STAGE 2: Dresses (full width) + Shoes & Bags/Accessories (side by side) -->
+    <section class="stage hidden" id="stage-dresses">
+      <div class="row-controls">
+        <div class="row-controls-left">
+          <button class="mini-btn" id="lock-dress-btn">🔓 Lock Dress</button>
+        </div>
+        <div class="row-controls-right">
+          <label for="dress-scale">Dress Scale</label>
+          <input type="range" id="dress-scale" min="0.7" max="1.4" step="0.05" value="1">
+        </div>
+      </div>
+
+      <div class="carousel-row">
+        <button class="nav-btn" id="dress-prev" aria-label="Previous dress">‹</button>
+        <div class="wheel-track" id="dress-card"></div>
+        <button class="nav-btn" id="dress-next" aria-label="Next dress">›</button>
+      </div>
+
+      <div class="split-pair-row">
+        <div class="half-col">
+          <div class="row-controls">
+            <div class="row-controls-left">
+              <button class="mini-btn" id="lock-shoe-btn">🔓 Lock Shoes</button>
+            </div>
+            <div class="row-controls-right">
+              <label for="shoe-scale">Scale</label>
+              <input type="range" id="shoe-scale" min="0.7" max="1.4" step="0.05" value="1">
+            </div>
+          </div>
+          <div class="carousel-row">
+            <button class="nav-btn" id="shoe-prev" aria-label="Previous shoes">‹</button>
+            <div class="wheel-track" id="shoe-card"></div>
+            <button class="nav-btn" id="shoe-next" aria-label="Next shoes">›</button>
+          </div>
+        </div>
+
+        <div class="half-col">
+          <div class="row-controls">
+            <div class="row-controls-left">
+              <button class="mini-btn" id="lock-acc-btn">🔓 Lock Bag/Acc</button>
+            </div>
+            <div class="row-controls-right">
+              <label for="acc-scale">Scale</label>
+              <input type="range" id="acc-scale" min="0.7" max="1.4" step="0.05" value="1">
+            </div>
+          </div>
+          <div class="carousel-row">
+            <button class="nav-btn" id="acc-prev" aria-label="Previous bag or accessory">‹</button>
+            <div class="wheel-track" id="acc-card"></div>
+            <button class="nav-btn" id="acc-next" aria-label="Next bag or accessory">›</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hints">
+        <span><kbd>←</kbd> <kbd>→</kbd> Dresses</span>
+        <span><kbd>A</kbd> <kbd>D</kbd> Shoes</span>
+        <span><kbd>Z</kbd> <kbd>C</kbd> Bags/Acc</span>
         <span><kbd>R</kbd> Shuffle</span>
         <span><kbd>S</kbd> Save Outfit</span>
       </div>
