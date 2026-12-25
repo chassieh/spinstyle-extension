@@ -123,25 +123,62 @@ function renderCard(containerId, items, index, label, rowKey) {
     return;
   }
 
-  const item = items[index];
-  el.innerHTML = `
-    <div class="card-top-bar">
-      <span>${label}</span>
-      <div>
-        <span class="counter">${index + 1} / ${items.length}</span>
-        <button class="remove-btn" data-remove="${rowKey}" title="Remove this item from list">✕ Remove</button>
-      </div>
-    </div>
-    <div class="img-wrap">
-      <img src="${item.img}" alt="${item.title}">
-    </div>
-    <div class="card-meta">
-      <span class="card-price">${item.price || '—'}</span>
-      <a class="card-link" href="${item.url}" target="_blank" rel="noopener">View on ThredUp ↗</a>
-    </div>
-  `;
+  const row = rowKey === 'tops' ? 'top' : 'bottom';
+  const slots = [-2, -1, 0, 1, 2];
 
-  el.querySelector('[data-remove]').addEventListener('click', () => removeCurrentItem(rowKey));
+  // Avoid duplicate side cards if fewer than 5 items exist
+  const visibleSlots =
+    items.length === 1
+      ? [0]
+      : items.length === 2
+        ? [-1, 0]
+        : items.length <= 4
+          ? [-1, 0, 1]
+          : slots;
+
+  el.innerHTML = visibleSlots
+    .map((offset) => {
+      const itemIdx = (index + offset + items.length) % items.length;
+      const item = items[itemIdx];
+      const isActive = offset === 0;
+
+      return `
+        <div class="card" data-slot="${offset}" data-offset="${offset}">
+          <div class="card-top-bar">
+            <span>${label}</span>
+            <div>
+              <span class="counter">${itemIdx + 1} / ${items.length}</span>
+              ${isActive ? `<button class="remove-btn" data-remove="${rowKey}" title="Remove this item from list">✕ Remove</button>` : ''}
+            </div>
+          </div>
+          <div class="img-wrap">
+            <img src="${item.img}" alt="${item.title}">
+          </div>
+          <div class="card-meta">
+            <span class="card-price">${item.price || '—'}</span>
+            ${isActive ? `<a class="card-link" href="${item.url}" target="_blank" rel="noopener">View on ThredUp ↗</a>` : ''}
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  // Wire up Remove button on the active center card
+  const removeBtn = el.querySelector('[data-remove]');
+  if (removeBtn) {
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeCurrentItem(rowKey);
+    });
+  }
+
+  // Click any faded side card (-2, -1, +1, +2) to jump straight to it
+  el.querySelectorAll('.card[data-offset]').forEach((card) => {
+    const offset = Number(card.dataset.offset);
+    if (offset !== 0) {
+      card.addEventListener('click', () => step(row, offset));
+    }
+  });
 }
 
 function renderAll() {
@@ -268,7 +305,7 @@ async function removeCurrentItem(rowKey) {
   showToast('Item removed');
 }
 
-// Mouse Wheel Scrolling over Tops or Bottoms cards
+// Mouse Wheel Scrolling over Tops or Bottoms wheels
 function attachWheelScroll(elementId, row) {
   const el = document.getElementById(elementId);
   let lastScrollTime = 0;

@@ -97,17 +97,17 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      padding: 20px;
-      overflow-y: auto;
+      gap: 12px;
+      padding: 16px 20px;
+      overflow: hidden;
     }
     .carousel-row {
       width: 100%;
-      max-width: 640px;
+      max-width: 980px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 12px;
     }
     .nav-btn {
       width: 44px;
@@ -124,6 +124,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
       transition: transform 0.12s ease, background 0.15s ease;
       flex-shrink: 0;
+      z-index: 10;
     }
     .nav-btn:hover {
       background: #f0eee9;
@@ -133,21 +134,81 @@
       transform: scale(0.95);
     }
 
-    .card {
+    /* 5-Card Slide Wheel Track */
+    .wheel-track {
       flex: 1;
-      max-width: 420px;
       height: calc(44vh - 28px);
       min-height: 240px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .card {
+      position: absolute;
+      width: min(320px, 44%);
+      height: 100%;
       background: #fff;
       border-radius: 16px;
       border: 1px solid #e8e6e1;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.05);
-      position: relative;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
       display: flex;
       flex-direction: column;
       padding: 12px 14px;
       overflow: hidden;
+      transition: transform 0.22s ease, opacity 0.22s ease, box-shadow 0.22s ease;
     }
+
+    /* Center Active Card (Slot 0) */
+    .card[data-slot="0"] {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+      z-index: 5;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+    }
+
+    /* Inner Wing Cards (-1 and +1) */
+    .card[data-slot="-1"] {
+      transform: translateX(-62%) scale(0.80);
+      opacity: 0.58;
+      z-index: 3;
+      cursor: pointer;
+    }
+    .card[data-slot="1"] {
+      transform: translateX(62%) scale(0.80);
+      opacity: 0.58;
+      z-index: 3;
+      cursor: pointer;
+    }
+
+    /* Outer Wing Cards (-2 and +2) */
+    .card[data-slot="-2"] {
+      transform: translateX(-112%) scale(0.62);
+      opacity: 0.26;
+      z-index: 1;
+      cursor: pointer;
+    }
+    .card[data-slot="2"] {
+      transform: translateX(112%) scale(0.62);
+      opacity: 0.26;
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    .card[data-slot]:not([data-slot="0"]):hover {
+      opacity: 0.86;
+    }
+
+    /* Keep side cards visually clean (photo only) */
+    .card[data-slot]:not([data-slot="0"]) .card-top-bar,
+    .card[data-slot]:not([data-slot="0"]) .card-meta {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     .card-top-bar {
       display: flex;
       justify-content: space-between;
@@ -326,6 +387,7 @@
       opacity: 0;
       transition: all 0.2s ease;
       pointer-events: none;
+      z-index: 20;
     }
     #toast.show {
       opacity: 1;
@@ -340,7 +402,7 @@
     </div>
     <div class="toolbar">
       <div class="total-badge" id="total-price">Total: $0.00</div>
-      <button class="pill-btn" id="shuffle-btn">🔀 Shuffle</button>
+      <button class="pill-btn" id="shuffle-btn">Shuffle</button>
       <button class="pill-btn primary" id="save-combo-btn">♥ Save Outfit</button>
     </div>
   </header>
@@ -349,13 +411,13 @@
     <section class="stage">
       <div class="carousel-row">
         <button class="nav-btn" id="top-prev" aria-label="Previous top">‹</button>
-        <div class="card" id="top-card"></div>
+        <div class="wheel-track" id="top-card"></div>
         <button class="nav-btn" id="top-next" aria-label="Next top">›</button>
       </div>
 
       <div class="carousel-row">
         <button class="nav-btn" id="bottom-prev" aria-label="Previous bottom">‹</button>
-        <div class="card" id="bottom-card"></div>
+        <div class="wheel-track" id="bottom-card"></div>
         <button class="nav-btn" id="bottom-next" aria-label="Next bottom">›</button>
       </div>
 
