@@ -1,9 +1,8 @@
-Plaintext
 ================================================================================
 SPINSTYLE - REVISION DOCUMENT (CHANGELOG)
 ================================================================================
 Project: SpinStyle (Chrome Extension, Manifest V3)
-Current Version: v2.0
+Current Version: v2.1
 
 --------------------------------------------------------------------------------
 v1.0 - Initial Release
@@ -49,3 +48,24 @@ v2.0 - Major Update & Rebrand
   navigation without resetting the currently viewed items.
 - Added mouse-wheel and trackpad scrolling directly over the Top and Bottom
   image cards with throttling to prevent skipping past items.
+
+--------------------------------------------------------------------------------
+v2.1 - Studio Wheel, Brand/Size, Filters & Boards Update
+--------------------------------------------------------------------------------
+- Upgraded the stacked carousel into a 5-card slide wheel showing the active
+  item centered with two faded previous and two faded next cards on each side,
+  plus click-to-jump navigation.
+- Expanded scraper.js to extract Brand, Size, and inferred Color for each item.
+- Displayed Brand and Size pills directly on the active center card.
+- Added Filter Strip with Color filter and Price Caps (Max Top $, Max Bottom $,
+  and Max Outfit Total $) respected by both browsing and Shuffle.
+- Added Lock Top / Lock Bottom buttons for lock-and-shuffle pairing.
+- Added independent Top and Bottom Scale sliders to adjust garment zoom for
+  proportion matching.
+- Added Outfit Boards in the Saved Outfits sidebar (create custom boards,
+  assign saved combos to boards, and filter by board).
+- Added Stock / Sold-Out Check button to verify availability on ThredUp in
+  background tabs and flag sold items.
+- Added Cart Helper button to open paired items and attempt Add to Cart actions.
+- Added Share (clipboard text summary with links/prices) and Export Card
+  (downloadable standalone HTML outfit card).

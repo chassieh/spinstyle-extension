@@ -3,9 +3,9 @@ SPINSTYLE - EXTENSION DESCRIPTION
 ================================================================================
 
 SHORT TAGLINE
-Mix and match filtered tops and bottoms for ThredUp side-by-side like a virtual
-closet, complete with mouse-wheel scrolling, live auto-sync, and one-click
-favoriting.
+Mix and match filtered tops and bottoms for ThredUp in a 5-card studio wheel
+with brand & size display, color/budget filters, outfit boards, live auto-sync,
+and one-click favoriting.
 
 FULL DESCRIPTION
 SpinStyle turns your filtered ThredUp search results into an interactive,
@@ -22,16 +22,21 @@ HOW IT WORKS
    the piece you are currently locked onto.
 
 KEY FEATURES
-- Scroll to Match: Hover over the top or bottom image and spin your mouse wheel
-  (or swipe your trackpad) to flip through hundreds of pieces, or use keyboard
-  shortcuts (Left/Right Arrows, A/D, and R to shuffle).
-- Front-View Photos First: Automatically picks front-facing mannequin photos so
-  outfits line up cleanly.
-- Live Outfit Pricing: See the combined cost of the current top and bottom as
-  you scroll.
-- Save and Sync to Favorites: Pin combos you love to your Saved Outfits sidebar
-  with S (or the Save Outfit button), and the extension automatically adds both
-  pieces to your real ThredUp Favorites using your active browser session.
+- 5-Card Slide Wheel: View the active top and bottom centered with two faded
+  preview cards on each side—scroll with your mouse wheel/trackpad, click a
+  side card to jump, or use keyboard shortcuts (Left/Right, A/D, R, S).
+- Brand & Size on Active Cards: Automatically scrapes and displays brand and
+  size badges alongside price and direct listing links.
+- Color Filters & Price Caps: Narrow pairings by color and set Max Top $,
+  Max Bottom $, and Max Outfit Total $ limits.
+- Lock-and-Shuffle & Scale Sliders: Lock one piece in place while shuffling the
+  other, and zoom each row independently to compare proportions.
+- Outfit Boards & ThredUp Favorites: Organize saved combos into custom boards
+  and automatically add both pieces to your real ThredUp Favorites using your
+  active browser session.
+- Stock Check, Cart Helper & Sharing: Check if items are still available, open
+  both items to add to cart, copy a shareable text summary, or export an HTML
+  outfit card.
 - Private and Local: Runs completely locally in your browser with no external
   servers or accounts required.
 
