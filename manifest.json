@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SpinStyle",
-  "version": "2.1",
-  "description": "Mix and match filtered tops and bottoms for ThredUp with a 5-card wheel, brand & size display, filters, boards, and one-click favoriting. Unofficial tool, not affiliated with ThredUp.",
+  "version": "2.4",
+  "description": "Mix and match filtered tops, bottoms, dresses, shoes, and bags for ThredUp with a 5-card wheel, drag-and-drop Studio View, Color-Harmony, Matrix, Showdown, Budget Planner, and one-click favoriting. Unofficial tool, not affiliated with ThredUp.",
   "permissions": ["activeTab", "scripting", "storage", "tabs"],
   "host_permissions": ["*://*.thredup.com/*"],
   "icons": {

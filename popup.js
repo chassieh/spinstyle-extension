@@ -1,11 +1,20 @@
 const statusEl = document.getElementById('status');
-const topsCountEl = document.getElementById('tops-count');
-const bottomsCountEl = document.getElementById('bottoms-count');
+
+const CATEGORY_META = [
+  { key: 'tops', label: 'Tops', countId: 'tops-count', saveId: 'save-tops', clearId: 'clear-tops' },
+  { key: 'bottoms', label: 'Bottoms', countId: 'bottoms-count', saveId: 'save-bottoms', clearId: 'clear-bottoms' },
+  { key: 'dresses', label: 'Dresses', countId: 'dresses-count', saveId: 'save-dresses', clearId: 'clear-dresses' },
+  { key: 'shoes', label: 'Shoes', countId: 'shoes-count', saveId: 'save-shoes', clearId: 'clear-shoes' },
+  { key: 'accessories', label: 'Bags/Acc', countId: 'accessories-count', saveId: 'save-accessories', clearId: 'clear-accessories' }
+];
 
 async function updateCounts() {
-  const { tops = [], bottoms = [] } = await chrome.storage.local.get(['tops', 'bottoms']);
-  topsCountEl.textContent = `${tops.length} saved`;
-  bottomsCountEl.textContent = `${bottoms.length} saved`;
+  const keys = CATEGORY_META.map((c) => c.key);
+  const data = await chrome.storage.local.get(keys);
+  CATEGORY_META.forEach((c) => {
+    const el = document.getElementById(c.countId);
+    if (el) el.textContent = `${(data[c.key] || []).length} saved`;
+  });
 }
 
 async function captureToRow(rowKey, label) {
@@ -18,7 +27,6 @@ async function captureToRow(rowKey, label) {
   }
 
   try {
-    // Inject shared scraper.js first, then run extractThredUpItems
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       files: ['scraper.js']
@@ -44,17 +52,28 @@ async function captureToRow(rowKey, label) {
   }
 }
 
-document.getElementById('save-tops').addEventListener('click', () => captureToRow('tops', 'Tops'));
-document.getElementById('save-bottoms').addEventListener('click', () => captureToRow('bottoms', 'Bottoms'));
+async function clearCategory(rowKey, label) {
+  await chrome.storage.local.set({ [rowKey]: [] });
+  await updateCounts();
+  statusEl.textContent = `Cleared ${label}.`;
+}
+
+CATEGORY_META.forEach((c) => {
+  const saveBtn = document.getElementById(c.saveId);
+  if (saveBtn) saveBtn.addEventListener('click', () => captureToRow(c.key, c.label));
+
+  const clearBtn = document.getElementById(c.clearId);
+  if (clearBtn) clearBtn.addEventListener('click', () => clearCategory(c.key, c.label));
+});
 
 document.getElementById('open-matcher').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('matcher.html') });
 });
 
 document.getElementById('clear-data').addEventListener('click', async () => {
-  await chrome.storage.local.remove(['tops', 'bottoms', 'dismissedUrls']);
+  await chrome.storage.local.remove(['tops', 'bottoms', 'dresses', 'shoes', 'accessories', 'dismissedUrls']);
   await updateCounts();
-  statusEl.textContent = 'Cleared saved items.';
+  statusEl.textContent = 'Cleared all saved items.';
 });
 
 updateCounts();

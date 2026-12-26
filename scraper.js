@@ -36,14 +36,27 @@ function classifyGarment(text, url) {
   return null;
 }
 
+function isPlaceholderImage(src, alt = '') {
+  if (!src) return true;
+  const s = src.toLowerCase();
+  const a = (alt || '').toLowerCase();
+  return (
+    s.startsWith('data:') ||
+    s.endsWith('.svg') ||
+    s.endsWith('.gif') ||
+    /(spinner|loading|loader|placeholder|blank|pixel|spacer|lazy)/i.test(s) ||
+    /(spinner|loading|placeholder)/i.test(a)
+  );
+}
+
 function extractThredUpItems() {
   const items = [];
   const seen = new Set();
 
   const getUrl = (img) =>
+    img.getAttribute('data-src') ||
     img.currentSrc ||
     img.src ||
-    img.getAttribute('data-src') ||
     (img.srcset ? img.srcset.split(',')[0].trim().split(' ')[0] : '');
 
   const COLOR_KEYWORDS = [
@@ -181,7 +194,7 @@ function extractThredUpItems() {
       card ? card.querySelectorAll('img') : link.querySelectorAll('img')
     ).filter((img) => {
       const src = getUrl(img);
-      return src && !src.startsWith('data:');
+      return !isPlaceholderImage(src, img.alt || '');
     });
 
     if (imgCandidates.length === 0) return;
@@ -205,6 +218,13 @@ function extractThredUpItems() {
       }
     }
 
+    const primaryUrl = getUrl(chosenImg);
+    const altImgObj = imgCandidates.find((img) => {
+      const u = getUrl(img);
+      return u && u !== primaryUrl;
+    });
+    const altUrl = altImgObj ? getUrl(altImgObj) : '';
+
     const rawText = (card ? card.innerText : '').replace(/\s+/g, ' ').trim();
     const imgAlt = (chosenImg.alt || '').trim();
     const priceMatch = rawText.match(/\$\d+(?:\.\d{2})?/);
@@ -219,7 +239,8 @@ function extractThredUpItems() {
     seen.add(href);
     items.push({
       url: href,
-      img: getUrl(chosenImg),
+      img: primaryUrl,
+      img2: altUrl,
       title: imgAlt || 'ThredUp Item',
       price: priceMatch ? priceMatch[0] : '',
       brand: brand || '',
